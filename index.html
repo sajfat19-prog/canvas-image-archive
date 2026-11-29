@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17243a">
+  <title>أرشيف الصور | Canvas Image Archive</title>
+  <style>
+    :root{font-family:Tahoma,Arial,sans-serif;color:#182338;background:#f4f6fa}
+    *{box-sizing:border-box}body{margin:0}.top{background:#17243a;color:#fff;padding:22px max(18px,calc((100% - 1100px)/2));}
+    .brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:13px;background:#d6a85c;color:#17243a;display:grid;place-items:center;font-size:22px}
+    h1{font-size:20px;margin:0 0 5px}.sub{color:#c6d0df;font-size:12px}
+    main{max-width:1100px;margin:24px auto;padding:0 16px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+    .card,.panel{background:#fff;border:1px solid #e5e9f0;border-radius:16px;padding:17px;box-shadow:0 4px 16px #18233808}
+    .stat-label{color:#68758a;font-size:12px}.stat-value{font-size:27px;font-weight:bold;margin-top:8px}
+    .panel{margin-bottom:16px}.panel h2{font-size:16px;margin:0 0 14px}
+    .drop{border:2px dashed #b9c5d6;border-radius:14px;padding:28px 16px;text-align:center;background:#f9fbfd;cursor:pointer}
+    .drop.drag{border-color:#3985d6;background:#eff6ff}.drop strong{display:block;margin:8px 0}.muted{color:#738096;font-size:12px}
+    button,.btn{border:0;border-radius:10px;padding:11px 16px;background:#1d6fc4;color:#fff;font-weight:bold;cursor:pointer}
+    button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#edf2f8;color:#24344d}
+    input[type=password],input[type=search]{width:100%;border:1px solid #d8dfeb;border-radius:10px;padding:12px;font-size:14px;margin:8px 0}
+    .actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:14px}.filelist{margin-top:12px;font-size:12px;color:#5c687c;white-space:pre-wrap}
+    .progress{height:7px;background:#e9eef5;border-radius:10px;overflow:hidden;margin-top:12px}.bar{height:100%;background:#29986d;width:0;transition:width .2s}
+    .toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.toolbar input{max-width:340px}
+    table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;padding:12px 9px;border-bottom:1px solid #edf0f4}th{color:#69758a;font-weight:normal}
+    .num{font-weight:bold;font-size:16px;direction:ltr;display:inline-block}.pill{font-size:11px;padding:5px 8px;border-radius:20px;background:#e8f6ef;color:#167348}.failed{background:#fff0ef;color:#b42318}
+    .hidden{display:none!important}.login{max-width:380px;margin:60px auto}.notice{font-size:12px;color:#65738a;line-height:1.8}
+    @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}main{margin:16px auto}.table-wrap{overflow:auto}table{min-width:540px}}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><div class="logo">▧</div><div><h1>أرشيف الصور</h1><div class="sub">Canvas Image Archive · إدارة ورفع الصور إلى تليجرام</div></div></div>
+  </header>
+  <main>
+    <section id="login" class="panel login">
+      <h2>تسجيل دخول المدير</h2>
+      <input id="password" type="password" placeholder="كلمة مرور المدير">
+      <button id="loginBtn" style="width:100%">دخول</button>
+      <p id="loginError" class="notice"></p>
+    </section>
+
+    <section id="app" class="hidden">
+      <div class="stats">
+        <div class="card"><div class="stat-label">إجمالي الصور</div><div class="stat-value" id="total">0</div></div>
+        <div class="card"><div class="stat-label">تم رفعها</div><div class="stat-value" id="uploaded">0</div></div>
+        <div class="card"><div class="stat-label">فشل رفعها</div><div class="stat-value" id="failed">0</div></div>
+        <div class="card"><div class="stat-label">الرقم التالي</div><div class="stat-value" id="next">776</div></div>
+      </div>
+
+      <section class="panel">
+        <h2>رفع صور جديدة</h2>
+        <div class="drop" id="drop">
+          <div style="font-size:30px">⇧</div>
+          <strong>اسحب الصور إلى هنا أو اضغط للاختيار</strong>
+          <span class="muted">حتى 30 صورة في الدفعة · تُرسل كملفات أصلية دون ضغط</span>
+          <input id="files" type="file" accept="image/*" multiple hidden>
+        </div>
+        <div id="filelist" class="filelist"></div>
+        <div class="progress"><div id="bar" class="bar"></div></div>
+        <div class="actions">
+          <button id="uploadBtn" disabled>رفع إلى مجموعة تليجرام</button>
+          <button id="clearBtn" class="secondary">إلغاء الاختيار</button>
+          <span id="uploadStatus" class="muted"></span>
+        </div>
+        <p class="notice">يُخصص لكل صورة رقم زوجي متسلسل يبدأ من 776: 776، 778، 780… ولا يُعاد استخدام الرقم بعد تخصيصه.</p>
+      </section>
+
+      <section class="panel">
+        <div class="toolbar"><h2 style="margin:0">مكتبة الصور</h2><input id="search" type="search" placeholder="ابحث برقم الصورة أو اسم الملف"></div>
+        <div class="table-wrap"><table><thead><tr><th>رقم الصورة</th><th>اسم الملف الأصلي</th><th>الحجم</th><th>الحالة</th><th>تاريخ الإضافة</th></tr></thead><tbody id="rows"><tr><td colspan="5">لا توجد صور بعد.</td></tr></tbody></table></div>
+      </section>
+      <div class="actions"><button id="logout" class="secondary">تسجيل الخروج</button></div>
+    </section>
+  </main>
+<script>
+const $ = id => document.getElementById(id);
+let selected = [];
+async function api(url, options={}) {
+  const response = await fetch(url, {credentials:"same-origin", ...options});
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok) throw new Error(data.error || "تعذر تنفيذ الطلب");
+  return data;
+}
+function showApp(auth) { $("login").classList.toggle("hidden",auth); $("app").classList.toggle("hidden",!auth); if(auth) refresh(); }
+async function checkAuth(){try{const me=await api("/api/me");showApp(me.authenticated)}catch{showApp(false)}}
+$("loginBtn").onclick=async()=>{try{await api("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("password").value})});$("loginError").textContent="";showApp(true)}catch(e){$("loginError").textContent=e.message}};
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
+$("logout").onclick=async()=>{await api("/api/logout",{method:"POST"});showApp(false)};
+const drop=$("drop"), fileInput=$("files");
+drop.onclick=()=>fileInput.click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add("drag")};
+drop.ondragleave=()=>drop.classList.remove("drag");
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove("drag");setFiles(e.dataTransfer.files)};
+fileInput.onchange=()=>setFiles(fileInput.files);
+function setFiles(list){selected=Array.from(list).filter(f=>f.type.startsWith("image/"));$("filelist").textContent=selected.map(f=>`${f.name} · ${(f.size/1024/1024).toFixed(2)} MB`).join("\\n");$("uploadBtn").disabled=!selected.length}
+$("clearBtn").onclick=()=>{selected=[];fileInput.value="";$("filelist").textContent="";$("uploadBtn").disabled=true;$("bar").style.width="0%"};
+$("uploadBtn").onclick=async()=>{
+  if(!selected.length)return;
+  $("uploadBtn").disabled=true;$("uploadStatus").textContent="جارٍ الرفع…";
+  const form=new FormData();selected.forEach(f=>form.append("images",f));
+  try{
+    const result=await api("/api/upload",{method:"POST",body:form});
+    const ok=result.results.filter(x=>x.status==="uploaded").length;
+    $("uploadStatus").textContent=`اكتمل: ${ok} من ${result.results.length} صورة`;
+    $("bar").style.width="100%";selected=[];fileInput.value="";$("filelist").textContent="";
+    await refresh();
+  }catch(e){$("uploadStatus").textContent=e.message}
+  $("uploadBtn").disabled=true;
+};
+async function refresh(){
+  try{
+    const s=await api("/api/stats");["total","uploaded","failed","next"].forEach(k=>$(k).textContent=s[k==="next"?"nextNumber":k]);
+    await loadImages();
+  }catch(e){console.error(e)}
+}
+function size(n){return n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(2)+" MB"}
+async function loadImages(){
+  const q=$("search").value.trim();const data=await api("/api/images"+(q?"?q="+encodeURIComponent(q):""));
+  $("rows").innerHTML=data.length?data.map(x=>`<tr><td><span class="num">${x.id}</span></td><td>${escapeHtml(x.original_name)}</td><td>${size(Number(x.size_bytes))}</td><td><span class="pill ${x.status==="failed"?"failed":""}">${x.status==="uploaded"?"تم الرفع":x.status==="failed"?"فشل":"قيد الانتظار"}</span></td><td>${new Date(x.created_at).toLocaleString("ar-IQ")}</td></tr>`).join(""):'<tr><td colspan="5">لا توجد نتائج.</td></tr>';
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+let searchTimer; $("search").oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadImages,250)};
+checkAuth();
+</script>
+</body>
+</html>
